@@ -71,26 +71,18 @@ jobs:
         run: swift build -c release
         timeout-minutes: 180
 
-      - name: g
-        run: |
-          mkdir -p crashes
-          JSC=$(find WebKit/WebKitBuild -name jsc -type f | head -n 1)
-          echo "Found jsc at: $JSC"
-          if [ -z "$JSC" ]; then echo "jsc not found"; exit 1; fi
-          cd fuzzilli
-          swift run -c release FuzzilliCli \
-            --profile=jsc \
-            --timeout=500 \
-            --storagePath="../crashes" \
-            --jobs=2 \
-            "$JSC" \
-            || true
-        timeout-minutes: 120
-
-      - name: h
+      - name: Upload jsc
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: out
-          path: crashes/
+          name: jsc
+          path: WebKit/WebKitBuild/**/jsc
+          retention-days: 30
+
+      - name: Upload fuzzilli
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzzilli
+          path: fuzzilli/.build/release/FuzzilliCli
           retention-days: 30
