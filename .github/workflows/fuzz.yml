@@ -34,9 +34,17 @@ jobs:
 
       - name: d
         run: |
-          wget -q https://download.swift.org/swift-5.10.2-release/ubuntu2204/swift-5.10.2-RELEASE/swift-5.10.2-RELEASE-ubuntu22.04.tar.gz
-          tar xzf swift-5.10.2-RELEASE-ubuntu22.04.tar.gz
-          echo "$PWD/swift-5.10.2-RELEASE-ubuntu22.04/usr/bin" >> $GITHUB_PATH
+          if command -v swift >/dev/null 2>&1; then
+            echo "swift already installed: $(swift --version)"
+          else
+            sudo apt-get install -y swift || true
+            if ! command -v swift >/dev/null 2>&1; then
+              wget https://download.swift.org/swift-5.10-release/ubuntu2204/swift-5.10-RELEASE/swift-5.10-RELEASE-ubuntu22.04.tar.gz
+              tar xzf swift-5.10-RELEASE-ubuntu22.04.tar.gz
+              echo "$PWD/swift-5.10-RELEASE-ubuntu22.04/usr/bin" >> $GITHUB_PATH
+            fi
+          fi
+          swift --version
 
       - name: e
         working-directory: WebKit
