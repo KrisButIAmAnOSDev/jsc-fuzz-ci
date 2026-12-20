@@ -31,6 +31,16 @@ jobs:
         run: |
           sudo apt-get update -y
           sudo apt-get install -y clang cmake ninja-build git python3 build-essential libicu-dev ccache
+        env:
+          CCACHE_DIR: ~/.ccache
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
 
       - name: d
         run: |
@@ -53,6 +63,8 @@ jobs:
             --cmakeargs="-DENABLE_FUZZILLI=YES -DENABLE_STATIC_JSC=YES \
             -DCMAKE_C_COMPILER='/usr/bin/clang' -DCMAKE_CXX_COMPILER='/usr/bin/clang++'"
         timeout-minutes: 300
+        env:
+          CCACHE_DIR: ~/.ccache
 
       - name: f
         working-directory: fuzzilli
