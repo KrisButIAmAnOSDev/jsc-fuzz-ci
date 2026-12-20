@@ -74,8 +74,9 @@ jobs:
       - name: g
         run: |
           mkdir -p crashes
-          JSC="$PWD/WebKit/WebKitBuild/Fuzzilli/bin/jsc"
-          ls -la "$JSC"
+          JSC=$(find WebKit/WebKitBuild -name jsc -type f | head -n 1)
+          echo "Found jsc at: $JSC"
+          if [ -z "$JSC" ]; then echo "jsc not found"; exit 1; fi
           cd fuzzilli
           swift run -c release FuzzilliCli \
             --profile=jsc \
