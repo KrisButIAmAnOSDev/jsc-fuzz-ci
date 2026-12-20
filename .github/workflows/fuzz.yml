@@ -20,17 +20,10 @@ jobs:
           path: WebKit
           ref: main
 
-      - name: b
-        uses: actions/checkout@v4
-        with:
-          repository: googleprojectzero/fuzzilli
-          path: fuzzilli
-          ref: main
-
       - name: c
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y clang cmake ninja-build git python3 build-essential libicu-dev ccache
+          sudo apt-get install -y clang cmake ninja-build git python3 build-essential libicu-dev ccache ruby perl
         env:
           CCACHE_DIR: ~/.ccache
 
@@ -44,45 +37,30 @@ jobs:
 
       - name: d
         run: |
-          if command -v swift >/dev/null 2>&1; then
-            echo "swift already installed: $(swift --version)"
-          else
-            sudo apt-get install -y swift || true
-            if ! command -v swift >/dev/null 2>&1; then
-              wget https://download.swift.org/swift-5.10-release/ubuntu2204/swift-5.10-RELEASE/swift-5.10-RELEASE-ubuntu22.04.tar.gz
-              tar xzf swift-5.10-RELEASE-ubuntu22.04.tar.gz
-              echo "$PWD/swift-5.10-RELEASE-ubuntu22.04/usr/bin" >> $GITHUB_PATH
-            fi
-          fi
-          swift --version
+          command -v swiftc && swiftc --version || swift --version
 
       - name: e
         working-directory: WebKit
         run: |
-          ./Tools/Scripts/build-jsc --jsc-only --debug \
-            --cmakeargs="-DENABLE_FUZZILLI=YES -DENABLE_STATIC_JSC=YES \
-            -DCMAKE_C_COMPILER='/usr/bin/clang' -DCMAKE_CXX_COMPILER='/usr/bin/clang++'"
+          cmake -S . -B WebKitBuild/JSCOnly/Debug \
+            -DPORT=JSCOnly -DCMAKE_BUILD_TYPE=Debug -G Ninja \
+            -DDEVELOPER_MODE=ON \
+            -DENABLE_FUZZILLI=YES -DENABLE_STATIC_JSC=YES -DENABLE_FTL_JIT=ON \
+            -DCMAKE_C_COMPILER=/usr/bin/clang -DCMAKE_CXX_COMPILER=/usr/bin/clang++ \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_C_FLAGS=-fsanitize-coverage=trace-pc-guard \
+            -DCMAKE_CXX_FLAGS=-fsanitize-coverage=trace-pc-guard
+          ninja -C WebKitBuild/JSCOnly/Debug jsc
+          ls -la WebKitBuild/JSCOnly/Debug/bin/jsc
+          WebKitBuild/JSCOnly/Debug/bin/jsc -e 'print("build ok")'
         timeout-minutes: 300
         env:
           CCACHE_DIR: ~/.ccache
-
-      - name: f
-        working-directory: fuzzilli
-        run: swift build -c release
-        timeout-minutes: 180
 
       - name: Upload jsc
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jsc
-          path: WebKit/WebKitBuild/**/jsc
-          retention-days: 30
-
-      - name: Upload fuzzilli
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fuzzilli
-          path: fuzzilli/.build/release/FuzzilliCli
+          path: WebKit/WebKitBuild/JSCOnly/Debug/bin/jsc
           retention-days: 30
