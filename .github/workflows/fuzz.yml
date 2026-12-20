@@ -1,0 +1,76 @@
+name: nyon
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 0'
+
+jobs:
+  abc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: a
+        uses: actions/checkout@v4
+        with:
+          repository: WebKit/WebKit
+          path: WebKit
+          ref: main
+
+      - name: b
+        uses: actions/checkout@v4
+        with:
+          repository: googleprojectzero/fuzzilli
+          path: fuzzilli
+          ref: main
+
+      - name: c
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y clang cmake ninja-build git python3 build-essential libicu-dev
+
+      - name: d
+        run: |
+          wget -q https://download.swift.org/swift-5.10.2-release/ubuntu2204/swift-5.10.2-RELEASE/swift-5.10.2-RELEASE-ubuntu22.04.tar.gz
+          tar xzf swift-5.10.2-RELEASE-ubuntu22.04.tar.gz
+          echo "$PWD/swift-5.10.2-RELEASE-ubuntu22.04/usr/bin" >> $GITHUB_PATH
+
+      - name: e
+        working-directory: WebKit
+        run: |
+          ./Tools/Scripts/build-jsc --jsc-only --debug \
+            --cmakeargs="-DENABLE_FUZZILLI=YES -DENABLE_STATIC_JSC=YES \
+            -DCMAKE_C_COMPILER='/usr/bin/clang' -DCMAKE_CXX_COMPILER='/usr/bin/clang++' \
+            -DCMAKE_CXX_FLAGS='-fsanitize-coverage=trace-pc-guard -O3 -lrt'"
+        timeout-minutes: 300
+
+      - name: f
+        working-directory: fuzzilli
+        run: swift build -c release
+        timeout-minutes: 180
+
+      - name: g
+        run: |
+          mkdir -p crashes
+          JSC="$PWD/WebKit/WebKitBuild/Fuzzilli/bin/jsc"
+          ls -la "$JSC"
+          cd fuzzilli
+          swift run -c release FuzzilliCli \
+            --profile=jsc \
+            --timeout=500 \
+            --storagePath="../crashes" \
+            --jobs=2 \
+            "$JSC" \
+            || true
+        timeout-minutes: 120
+
+      - name: h
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: crashes/
+          retention-days: 30
