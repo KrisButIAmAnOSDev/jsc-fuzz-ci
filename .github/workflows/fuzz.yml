@@ -30,7 +30,7 @@ jobs:
       - name: c
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y clang cmake ninja-build git python3 build-essential libicu-dev
+          sudo apt-get install -y clang cmake ninja-build git python3 build-essential libicu-dev ccache
 
       - name: d
         run: |
@@ -51,8 +51,7 @@ jobs:
         run: |
           ./Tools/Scripts/build-jsc --jsc-only --debug \
             --cmakeargs="-DENABLE_FUZZILLI=YES -DENABLE_STATIC_JSC=YES \
-            -DCMAKE_C_COMPILER='/usr/bin/clang' -DCMAKE_CXX_COMPILER='/usr/bin/clang++' \
-            -DCMAKE_CXX_FLAGS='-fsanitize-coverage=trace-pc-guard -O3 -lrt'"
+            -DCMAKE_C_COMPILER='/usr/bin/clang' -DCMAKE_CXX_COMPILER='/usr/bin/clang++'"
         timeout-minutes: 300
 
       - name: f
